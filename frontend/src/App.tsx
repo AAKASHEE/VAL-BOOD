@@ -13,6 +13,7 @@ import UrgentCases   from "./pages/UrgentCases";
 import AtRiskDonors  from "./pages/AtRiskDonors";
 import About         from "./pages/About";
 
+
 // ── Demo Mode Guard ───────────────────────────────────────────────────────────
 // In demo/local mode (no Cognito configured) we skip auth entirely.
 // Set VITE_REQUIRE_AUTH=true in .env to enforce login.
@@ -50,10 +51,9 @@ export default function App() {
     <BrowserRouter>
       <ToastContainer />
       <Routes>
-        <Route path="/login"      element={<Login />} />
+        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/onboarding" element={<Onboarding />} />
-
-        <Route path="/"          element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
         <Route path="/donor"     element={<PrivateRoute><DonorPortal /></PrivateRoute>} />
         <Route path="/donor/:id" element={<PrivateRoute><DonorPortal /></PrivateRoute>} />
         <Route path="/patient"   element={<PrivateRoute><PatientView /></PrivateRoute>} />
@@ -61,8 +61,6 @@ export default function App() {
         <Route path="/urgent"    element={<PrivateRoute><UrgentCases /></PrivateRoute>} />
         <Route path="/at-risk"   element={<PrivateRoute><AtRiskDonors /></PrivateRoute>} />
         <Route path="/about"     element={<PrivateRoute><About /></PrivateRoute>} />
-
-        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );

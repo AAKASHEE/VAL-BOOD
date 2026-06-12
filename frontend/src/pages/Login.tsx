@@ -197,7 +197,7 @@ export default function Login() {
             color: "#F0EEE8",
             margin: "0 0 4px",
           }}>
-            <span style={{ color: "#E8554E" }}>Rak</span>Setu
+            <span style={{ color: "#E8554E" }}>Val</span> Blood
           </h1>
 
           <div style={{ marginTop: 8, display: "flex", justifyContent: "center" }}>

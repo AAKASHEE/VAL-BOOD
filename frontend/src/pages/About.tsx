@@ -108,7 +108,7 @@ function HeroSlide() {
             <div style={{ width:44, height:44, borderRadius:12, background:"var(--crimson)", display:"flex",
               alignItems:"center", justifyContent:"center", fontSize:22, boxShadow:"0 4px 20px rgba(192,39,45,0.4)",
               animation:"heartbeat 2.5s ease-in-out infinite" }}>💗</div>
-            <span style={{ fontFamily:"var(--font-display)", fontWeight:800, fontSize:22 }}>RakSetu</span>
+            <span style={{ fontFamily:"var(--font-display)", fontWeight:800, fontSize:22 }}>VAL Blood</span>
           </div>
           <span className="badge badge-crimson" style={{ fontSize:12, padding:"6px 14px" }}>🏆 Hackathon Solution</span>
         </div>
@@ -117,7 +117,7 @@ function HeroSlide() {
           <motion.h1 initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.1 }}
             style={{ fontFamily:"var(--font-display)", fontWeight:800, fontSize:"clamp(42px, 5vw, 80px)",
               lineHeight:1, letterSpacing:"-0.02em", color:"var(--text-main)", marginBottom:20 }}>
-            RakSetu —
+            VAL Blood —
             <span style={{ display:"block", color:"var(--crimson-light)" }}>Lifeline Bridge</span>
           </motion.h1>
           <motion.p initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ delay:0.2 }}
@@ -218,7 +218,7 @@ function SolutionSlide() {
       <SectionLabel>The Solution</SectionLabel>
       <div style={{ display:"flex", gap:48, alignItems:"flex-start" }}>
         <div style={{ flex:1 }}>
-          <SlideHeading>RakSetu builds<br /><span style={{ color:"var(--crimson-light)" }}>lifelong bonds,</span><br />not one-time matches.</SlideHeading>
+          <SlideHeading>VAL Blood builds<br /><span style={{ color:"var(--crimson-light)" }}>lifelong bonds,</span><br />not one-time matches.</SlideHeading>
           <p style={{ fontSize:14, color:"rgba(255,255,255,0.65)", lineHeight:1.7, marginBottom:24 }}>
             A permanent bridge between patient and Guardian Donors — molecularly matched, proactively managed, privacy-first.
           </p>
@@ -264,7 +264,7 @@ function AntigenSlide() {
       <SectionLabel>Deep Compatibility</SectionLabel>
       <SlideHeading>Matching on <span style={{ color:"var(--crimson-light)" }}>12 antigens,</span> not just 2.</SlideHeading>
       <p style={{ fontSize:14, color:"rgba(255,255,255,0.6)", maxWidth:640, lineHeight:1.65, marginBottom:28 }}>
-        International transfusion guidelines require extended phenotyping. RakSetu is the first Indian platform to implement it fully.
+        International transfusion guidelines require extended phenotyping. VAL Blood is the first Indian platform to implement it fully.
       </p>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(160px, 1fr))", gap:12 }}>
         {ANTIGENS.map((a, i) => (
@@ -640,7 +640,7 @@ function CloseSlide() {
           Every child deserves<br /><span style={{ color:"var(--crimson-light)" }}>a guardian.</span>
         </motion.h2>
         <p style={{ fontSize:16, color:"rgba(255,255,255,0.6)", maxWidth:520, lineHeight:1.7, margin:"0 auto 32px" }}>
-          RakSetu is looking for hospital partners, NGO collaborators, and early believers who want to make lifelong blood access a reality in India.
+          VAL Blood is looking for hospital partners, NGO collaborators, and early believers who want to make lifelong blood access a reality in India.
         </p>
         <div style={{ display:"flex", gap:14, justifyContent:"center", marginBottom:36 }}>
           <button className="btn-crimson" style={{ padding:"14px 28px", fontSize:15 }}>🤝 Partner With Us</button>
@@ -648,7 +648,7 @@ function CloseSlide() {
         </div>
         <div style={{ display:"flex", gap:28, justifyContent:"center" }}>
           {[
-            ["Email", "team@raksetu.in"],
+            ["Email", "team@valblood.in"],
             ["Built at", "Hackathon 2026"],
             ["For", "Blood Warriors 🩸"],
           ].map(([k, v]) => (
@@ -695,7 +695,7 @@ export default function About() {
       <div className="topbar" style={{ flexShrink:0 }}>
         <div>
           <div style={{ fontFamily:"var(--font-display)", fontSize:18, fontWeight:700 }}>
-            About RakSetu
+            About VAL Blood
           </div>
           <div style={{ fontFamily:"var(--font-mono)", fontSize:10, color:"var(--text-muted)" }}>
             Mission deck · {SLIDES[cur].label}
@@ -723,7 +723,7 @@ export default function About() {
       {/* Nav bar */}
       <div style={{ height:56, background:"rgba(4,12,28,0.97)", borderTop:"1px solid var(--border)",
         display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 32px", flexShrink:0 }}>
-        <span style={{ fontFamily:"var(--font-display)", fontWeight:800, fontSize:15, color:"var(--crimson-light)", letterSpacing:1 }}>RakSetu</span>
+        <span style={{ fontFamily:"var(--font-display)", fontWeight:800, fontSize:15, color:"var(--crimson-light)", letterSpacing:1 }}>VAL Blood</span>
 
         <div style={{ display:"flex", alignItems:"center", gap:14 }}>
           <button onClick={prev}
