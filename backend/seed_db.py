@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import random
 
 # Force database URL for seed script if running locally vs in docker
-os.environ["DATABASE_URL"] = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/raksetu")
+os.environ["DATABASE_URL"] = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:valblood_dev@localhost:5432/valblood")
 
 from shared.db import init_db, db_session
 from shared.models import (

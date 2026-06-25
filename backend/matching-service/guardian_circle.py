@@ -14,7 +14,7 @@ from shared.models import (
     GuardianCircle, TransfusionRequest
 )
 from shared.schemas import DonorMatchResult, CompatibilityResult, DonorStatus, Language
-from compatibility import compute_compatibility, to_antigen_dataclass, rank_donors
+from compatibility import compute_compatibility, to_antigen_dataclass, rank_donors, AntigenDataclass
 
 logger = logging.getLogger("guardian-circle")
 
@@ -48,9 +48,27 @@ class GuardianCircleManager:
 
         patient_ag = to_antigen_dataclass(patient_profile)
 
-        # Load all verified donors with profiles (same city first, then expand)
+        # Load all verified donors with profiles (optimized: select only needed columns)
         donor_result = await db.execute(
-            select(Donor, Person, AntigenProfile)
+            select(
+                Donor.id,
+                AntigenProfile.abo,
+                AntigenProfile.rh_d,
+                AntigenProfile.rh_c,
+                AntigenProfile.rh_C,
+                AntigenProfile.rh_e,
+                AntigenProfile.rh_E,
+                AntigenProfile.kell_k,
+                AntigenProfile.kell_K,
+                AntigenProfile.duffy_fya,
+                AntigenProfile.duffy_fyb,
+                AntigenProfile.kidd_jka,
+                AntigenProfile.kidd_jkb,
+                AntigenProfile.mns_M,
+                AntigenProfile.mns_N,
+                AntigenProfile.mns_S,
+                AntigenProfile.mns_s
+            )
             .join(Person, Donor.person_id == Person.id)
             .join(AntigenProfile, AntigenProfile.person_id == Person.id)
             .where(Donor.verified == True)
@@ -59,10 +77,34 @@ class GuardianCircleManager:
         donor_rows = donor_result.all()
 
         # Score all donors
-        donor_profiles = [
-            (donor.id, to_antigen_dataclass(profile))
-            for donor, person, profile in donor_rows
-        ]
+        donor_profiles = []
+        for row in donor_rows:
+            (
+                d_id, ap_abo, ap_rh_d, ap_rh_c, ap_rh_C, ap_rh_e, ap_rh_E,
+                ap_kell_k, ap_kell_K, ap_duffy_fya, ap_duffy_fyb,
+                ap_kidd_jka, ap_kidd_jkb, ap_mns_M, ap_mns_N, ap_mns_S, ap_mns_s
+            ) = row
+
+            donor_ag = AntigenDataclass(
+                abo=ap_abo,
+                rh_d=bool(ap_rh_d),
+                rh_c=bool(ap_rh_c),
+                rh_C=bool(ap_rh_C),
+                rh_e=bool(ap_rh_e),
+                rh_E=bool(ap_rh_E),
+                kell_k=bool(ap_kell_k),
+                kell_K=bool(ap_kell_K),
+                duffy_fya=bool(ap_duffy_fya),
+                duffy_fyb=bool(ap_duffy_fyb),
+                kidd_jka=bool(ap_kidd_jka),
+                kidd_jkb=bool(ap_kidd_jkb),
+                mns_M=bool(ap_mns_M),
+                mns_N=bool(ap_mns_N),
+                mns_S=bool(ap_mns_S),
+                mns_s=bool(ap_mns_s),
+            )
+            donor_profiles.append((d_id, donor_ag))
+
         ranked = rank_donors(patient_ag, donor_profiles, min_score=MIN_SCORE)
 
         # Optionally re-rank with GNN (enhances with behavioral embeddings)
@@ -95,6 +137,7 @@ class GuardianCircleManager:
         await db.commit()
         logger.info(f"Built guardian circle for patient {patient_id}: {inserted} donors")
         return inserted
+
 
     async def get_available_donors(
         self,

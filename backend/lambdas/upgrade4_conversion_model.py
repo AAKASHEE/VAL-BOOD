@@ -51,6 +51,7 @@ _LANG_NAMES = {
     "hi": "Hindi (Devanagari script)", "te": "Telugu (Telugu script)",
     "ta": "Tamil (Tamil script)",      "en": "English",
     "bn": "Bengali (Bengali script)",  "mr": "Marathi (Devanagari script)",
+    "kn": "Kannada (Kannada script)",  "gu": "Gujarati (Gujarati script)",
 }
 
 _model_cache = None

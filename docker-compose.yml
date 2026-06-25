@@ -5,26 +5,26 @@ services:
   # ─── Infrastructure ─────────────────────────────────────────────────────────
   postgres:
     image: postgres:15-alpine
-    container_name: raksetu-postgres
+    container_name: valblood-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: raksetu
+      POSTGRES_DB: valblood
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: raksetu_dev
+      POSTGRES_PASSWORD: valblood_dev
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/infra/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
     ports:
       - "5432:5432"
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres -d raksetu" ]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d valblood" ]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: raksetu-redis
+    container_name: valblood-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -36,18 +36,18 @@ services:
   # ─── Phase 2: MLflow tracking server ─────────────────────────────────────────
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.15.1
-    container_name: raksetu-mlflow
+    container_name: valblood-mlflow
     restart: unless-stopped
     ports:
       - "5000:5000"
     command: >
-      mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri postgresql://postgres:raksetu_dev@postgres/mlflow --default-artifact-root /mlflow/artifacts --serve-artifacts
+      mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /mlflow/artifacts --serve-artifacts
     volumes:
       - mlflow-artifacts:/mlflow/artifacts
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
-      test: [ "CMD-SHELL", "curl -f http://localhost:5000/health || exit 1" ]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -58,12 +58,12 @@ services:
     build:
       context: ./backend
       dockerfile: ./api-gateway/Dockerfile
-    container_name: raksetu-gateway
+    container_name: valblood-gateway
     restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      DATABASE_URL: postgresql+asyncpg://postgres:valblood_dev@postgres/valblood
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-dev_secret_change_in_production_32chars}
       JWT_ALGORITHM: HS256
@@ -86,7 +86,7 @@ services:
       POSTGRES_CHECKPOINTING: ${POSTGRES_CHECKPOINTING:-false}
       LANGCHAIN_TRACING_V2: ${LANGCHAIN_TRACING_V2:-false}
       LANGCHAIN_API_KEY: ${LANGCHAIN_API_KEY:-}
-      LANGCHAIN_PROJECT: ${LANGCHAIN_PROJECT:-raksetu-production}
+      LANGCHAIN_PROJECT: ${LANGCHAIN_PROJECT:-valblood-production}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -95,14 +95,14 @@ services:
     build:
       context: ./backend
       dockerfile: ./matching-service/Dockerfile
-    container_name: raksetu-matching
+    container_name: valblood-matching
     restart: unless-stopped
     ports:
       - "8001:8001"
     volumes:
       - ./backend/matching-service/models:/app/models
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      DATABASE_URL: postgresql+asyncpg://postgres:valblood_dev@postgres/valblood
       REDIS_URL: redis://redis:6379
       DEMO_MODE: ${DEMO_MODE:-true}
     depends_on:
@@ -113,7 +113,7 @@ services:
     build:
       context: ./backend
       dockerfile: ./prediction-service/Dockerfile
-    container_name: raksetu-prediction
+    container_name: valblood-prediction
     restart: unless-stopped
     ports:
       - "8002:8002"
@@ -122,18 +122,18 @@ services:
       # ── Phase 2: mount mlops/ into container ─────────────────────────────
       - ./backend/mlops:/app/mlops
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      DATABASE_URL: postgresql+asyncpg://postgres:valblood_dev@postgres/valblood
       REDIS_URL: redis://redis:6379
       DEMO_MODE: ${DEMO_MODE:-true}
       # ── Phase 2: MLOps ──────────────────────────────────────────────────
       MLFLOW_TRACKING_URI: http://mlflow:5000
-      MLFLOW_EXPERIMENT: raksetu-churn-prediction
+      MLFLOW_EXPERIMENT: valblood-churn-prediction
       CHURN_MODEL_PATH: models/churn_xgb.pkl
       HB_MODEL_PATH: models/hb_lstm.pt
       MODEL_OUTPUT_DIR: models
       DRIFT_PSI_THRESHOLD: "0.2"
       RETRAIN_MIN_SAMPLES: "100"
-      S3_BUCKET: ${S3_BUCKET:-raksetu-models}
+      S3_BUCKET: ${S3_BUCKET:-valblood-models}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
@@ -147,12 +147,12 @@ services:
     build:
       context: ./backend
       dockerfile: ./notification-service/Dockerfile
-    container_name: raksetu-notification
+    container_name: valblood-notification
     restart: unless-stopped
     ports:
       - "8003:8003"
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      DATABASE_URL: postgresql+asyncpg://postgres:valblood_dev@postgres/valblood
       REDIS_URL: redis://redis:6379
       CELERY_BROKER: redis://redis:6379/1
       GUPSHUP_API_KEY: ${GUPSHUP_API_KEY:-}
@@ -168,20 +168,20 @@ services:
     build:
       context: ./backend
       dockerfile: ./notification-service/Dockerfile
-    container_name: raksetu-celery
+    container_name: valblood-celery
     restart: unless-stopped
     command: celery -A main.celery_app worker --loglevel=info --concurrency=4
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      DATABASE_URL: postgresql+asyncpg://postgres:valblood_dev@postgres/valblood
       REDIS_URL: redis://redis:6379
       CELERY_BROKER: redis://redis:6379/1
       GUPSHUP_API_KEY: ${GUPSHUP_API_KEY:-}
       DEMO_MODE: ${DEMO_MODE:-true}
       # ── Phase 2: MLOps retrain task needs these ───────────────────────────
       MLFLOW_TRACKING_URI: http://mlflow:5000
-      MLFLOW_EXPERIMENT: raksetu-churn-prediction
+      MLFLOW_EXPERIMENT: valblood-churn-prediction
       DRIFT_PSI_THRESHOLD: "0.2"
-      S3_BUCKET: ${S3_BUCKET:-raksetu-models}
+      S3_BUCKET: ${S3_BUCKET:-valblood-models}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
@@ -197,12 +197,12 @@ services:
     build:
       context: ./backend
       dockerfile: ./voice-service/Dockerfile
-    container_name: raksetu-voice
+    container_name: valblood-voice
     restart: unless-stopped
     ports:
       - "8004:8004"
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      DATABASE_URL: postgresql+asyncpg://postgres:valblood_dev@postgres/valblood
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       EXOTEL_SID: ${EXOTEL_SID:-}
       EXOTEL_TOKEN: ${EXOTEL_TOKEN:-}
@@ -217,7 +217,7 @@ services:
     build:
       context: ./backend
       dockerfile: ./federated-aggregator/Dockerfile
-    container_name: raksetu-federated
+    container_name: valblood-federated
     restart: unless-stopped
     ports:
       - "8005:8005"
@@ -234,12 +234,12 @@ services:
     build:
       context: ./backend
       dockerfile: ./story-engine/Dockerfile
-    container_name: raksetu-story
+    container_name: valblood-story
     restart: unless-stopped
     ports:
       - "8007:8007"
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:raksetu_dev@postgres/raksetu
+      DATABASE_URL: postgresql+asyncpg://postgres:valblood_dev@postgres/valblood
       REDIS_URL: redis://redis:6379
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       DEMO_MODE: ${DEMO_MODE:-true}
@@ -252,7 +252,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: raksetu-frontend
+    container_name: valblood-frontend
     restart: unless-stopped
     ports:
       - "3000:80"
@@ -264,7 +264,7 @@ services:
     build:
       context: ./backend
       dockerfile: ./federated-aggregator/Dockerfile
-    container_name: raksetu-fl-node-1
+    container_name: valblood-fl-node-1
     restart: unless-stopped
     command: python node_client.py --hospital-id hospital_mumbai --aggregator federated-aggregator:9090
     environment:
@@ -279,7 +279,7 @@ services:
     build:
       context: ./backend
       dockerfile: ./federated-aggregator/Dockerfile
-    container_name: raksetu-fl-node-2
+    container_name: valblood-fl-node-2
     restart: unless-stopped
     command: python node_client.py --hospital-id hospital_delhi --aggregator federated-aggregator:9090
     environment:
@@ -296,4 +296,4 @@ volumes:
 
 networks:
   default:
-    name: raksetu-network
+    name: valblood-network

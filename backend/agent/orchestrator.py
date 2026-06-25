@@ -153,6 +153,26 @@ async def run_scheduled(body: ScheduledTaskIn):
     return await invoke_graph(task=task, context={"trigger": body.trigger})
 
 
+from fastapi.responses import FileResponse
+
+@router.get("/download/{filename}")
+async def download_file(filename: str):
+    """Serve exported CSV search files for download."""
+    import os
+    from fastapi import HTTPException
+
+    # Sandbox filename to prevent path traversal
+    safe_name = os.path.basename(filename)
+    file_path = os.path.join("/app/downloads", safe_name)
+    if not os.path.exists(file_path):
+        file_path = os.path.join("backend/downloads", safe_name)
+
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="File not found")
+
+    return FileResponse(file_path, filename=safe_name, media_type="text/csv")
+
+
 @router.get("/donors/top")
 async def get_top_donors(n: int = 5):
     """Direct donor list — no agent, no LLM cost."""
@@ -219,7 +239,7 @@ async def graph_info():
             "outreach_agent":   "nova-lite ($0.060/M — multilingual generation)",
         },
         "tools_per_agent": {
-            "matching_agent":   ["match_donors", "search_donor_by_id", "get_urgency_summary"],
+            "matching_agent":   ["match_donors", "search_donor_by_id", "get_urgency_summary", "get_system_stats"],
             "prediction_agent": ["score_churn_risk", "run_conversion_scoring", "get_donor_context"],
             "outreach_agent":   ["send_outreach", "generate_story", "log_failure"],
         },

@@ -5,7 +5,7 @@ import json
 # Set up environment variables locally
 os.environ["DEMO_MODE"] = "false"
 from dotenv import load_dotenv
-load_dotenv("c:\\Users\\Nikhil Singhvi\\OneDrive\\Desktop\\raksetu\\backend\\.env")
+load_dotenv("c:\\Users\\Nikhil Singhvi\\OneDrive\\Desktop\\VAL Blood\\backend\\.env")
 
 from backend.agent.orchestrator import run_supervisor
 import backend.agent.orchestrator as orch
@@ -33,7 +33,7 @@ async def test_agent():
 if __name__ == "__main__":
     # Add backend directory to path
     import sys
-    sys.path.append("c:\\Users\\Nikhil Singhvi\\OneDrive\\Desktop\\raksetu")
+    sys.path.append("c:\\Users\\Nikhil Singhvi\\OneDrive\\Desktop\\VAL Blood")
     
     import logging
     logging.basicConfig(level=logging.INFO)

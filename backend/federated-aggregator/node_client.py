@@ -47,7 +47,7 @@ def run_node_client():
         def forward(self, x):
             return self.net(x)
 
-    class RakSetuFlowerClient(fl.client.NumPyClient):
+    class VALBloodFlowerClient(fl.client.NumPyClient):
         def __init__(self, hospital_id: str):
             self.hospital_id = hospital_id
             self.model       = LocalChurnModel()
@@ -145,7 +145,7 @@ def run_node_client():
             return X, y
 
     # Start Flower client
-    client = RakSetuFlowerClient(HOSPITAL_ID)
+    client = VALBloodFlowerClient(HOSPITAL_ID)
     fl.client.start_numpy_client(
         server_address=AGGREGATOR_URL,
         client=client,
@@ -153,7 +153,7 @@ def run_node_client():
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="RakSetu Flower Node Client")
+    parser = argparse.ArgumentParser(description="VAL Blood Flower Node Client")
     parser.add_argument("--hospital-id",  default=HOSPITAL_ID)
     parser.add_argument("--aggregator",   default=AGGREGATOR_URL)
     args = parser.parse_args()

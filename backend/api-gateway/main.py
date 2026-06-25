@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import httpx
-from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect, status
+from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
@@ -89,7 +89,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="RakSetu API Gateway",
+    title="VAL Blood API Gateway",
     version="2.0.0",
     lifespan=lifespan,
 )
@@ -256,6 +256,24 @@ async def get_hb_forecast(
     return await _proxy("prediction", f"/hb-forecast/{patient_id}")
 
 
+@app.api_route("/api/v1/prediction/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
+async def proxy_prediction(path: str, request: Request, user: TokenData = Depends(get_current_user)):
+    method = request.method
+    body = None
+    if method in ["POST", "PUT", "PATCH"]:
+        try:
+            body = await request.json()
+        except Exception:
+            body = None
+    
+    query_params = request.url.query
+    path_with_query = f"/{path}"
+    if query_params:
+        path_with_query += f"?{query_params}"
+        
+    return await _proxy("prediction", path_with_query, method, body)
+
+
 @app.post("/api/v1/notify/donor")
 async def notify_donor(
     body: dict,
@@ -282,6 +300,56 @@ async def get_dashboard_stats(user: TokenData = Depends(get_current_user)):
 @app.get("/api/v1/inventory")
 async def get_inventory(user: TokenData = Depends(get_current_user)):
     return await _proxy("analytics", "/inventory")
+
+
+@app.get("/api/v1/patients")
+async def get_patients(db: AsyncSession = Depends(get_db), user: TokenData = Depends(get_current_user)):
+    result = await db.execute(
+        select(Patient, Person)
+        .join(Person, Patient.person_id == Person.id)
+        .order_by(Person.name.asc())
+    )
+    rows = result.all()
+    patients = []
+    for patient, person in rows:
+        patients.append({
+            "id": patient.id,
+            "name": person.name,
+            "phone": person.phone,
+            "language": person.language,
+            "city": person.city,
+            "age": patient.age,
+            "weight_kg": patient.weight_kg,
+            "hospital_id": patient.hospital_id,
+            "thalassemia_type": patient.thalassemia_type,
+            "transfusion_interval_days": patient.transfusion_interval_days
+        })
+    return patients
+
+
+@app.get("/api/v1/patients/{patient_id}")
+async def get_patient(patient_id: str, db: AsyncSession = Depends(get_db), user: TokenData = Depends(get_current_user)):
+    result = await db.execute(
+        select(Patient, Person)
+        .join(Person, Patient.person_id == Person.id)
+        .where(Patient.id == patient_id)
+    )
+    row = result.first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    patient, person = row
+    return {
+        "id": patient.id,
+        "name": person.name,
+        "phone": person.phone,
+        "language": person.language,
+        "city": person.city,
+        "age": patient.age,
+        "weight_kg": patient.weight_kg,
+        "hospital_id": patient.hospital_id,
+        "thalassemia_type": patient.thalassemia_type,
+        "transfusion_interval_days": patient.transfusion_interval_days
+    }
 
 
 # ─── WebSocket ────────────────────────────────────────────────────────────────

@@ -1,11 +1,11 @@
 #!/bin/bash
-# RakSetu EC2 Deployment Script
+# VAL Blood EC2 Deployment Script
 # Run this script on your fresh Ubuntu EC2 instance
 
 set -e # Exit immediately if a command exits with a non-zero status
 
 echo "=========================================="
-echo "🚀 Starting RakSetu EC2 Deployment Setup"
+echo "🚀 Starting VAL Blood EC2 Deployment Setup"
 echo "=========================================="
 
 echo "1. Updating system packages..."
@@ -32,11 +32,11 @@ sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plug
 # Ensure docker runs without sudo (takes effect on next login, but we'll use sudo for now)
 sudo usermod -aG docker $USER
 
-echo "3. Cloning RakSetu Repository..."
+echo "3. Cloning VAL Blood Repository..."
 # Remove directory if it exists to ensure a fresh clone
-rm -rf RakSetu
-git clone https://github.com/nikhiljainnnn/RakSetu.git
-cd RakSetu
+rm -rf VAL-Blood
+git clone https://github.com/nikhiljainnnn/VAL-Blood.git
+cd VAL-Blood
 
 echo "4. Setting up Environment Variables..."
 # Copy the example env to actual env in the backend

@@ -1,5 +1,5 @@
 """
-RakSetu — SageMaker Training Entry Point
+VAL Blood — SageMaker Training Entry Point
 =========================================
 This script runs INSIDE the SageMaker training container.
 Do not run directly — invoked by sagemaker_launcher.py via the SDK.
@@ -153,7 +153,7 @@ def main():
     parser.add_argument("--output-dir",     default=str(MODEL_DIR))
     args = parser.parse_args()
 
-    print("\n🩸 RakSetu SageMaker Training")
+    print("\n🩸 VAL Blood SageMaker Training")
     print("=" * 50)
 
     X, y = load_data(args.target_column)

@@ -48,7 +48,7 @@ redis = get_redis()
 
 # Celery for async retry queues
 CELERY_BROKER = os.getenv("CELERY_BROKER", "redis://redis:6379/1")
-celery_app = Celery("raksetu_notifications", broker=CELERY_BROKER)
+celery_app = Celery("valblood_notifications", broker=CELERY_BROKER)
 celery_app.conf.task_serializer        = "json"
 celery_app.conf.result_serializer      = "json"
 celery_app.conf.accept_content         = ["json"]
@@ -74,7 +74,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="RakSetu Notification Service", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="VAL Blood Notification Service", version="1.0.0", lifespan=lifespan)
 
 # ── Mount upgrade routers ─────────────────────────────────────────────────────
 app.include_router(failure_router)    # POST /notify/failure-learn

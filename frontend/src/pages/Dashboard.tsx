@@ -162,7 +162,7 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    import("../api/client").then(({ matchingAPI, demoAPI, patientAPI }) => {
+    import("../api/client").then(({ matchingAPI, patientAPI }) => {
       // Fetch latest patient
       patientAPI.getPatients().then(res => {
         if (res.data && res.data.length > 0) {
@@ -174,17 +174,22 @@ export default function Dashboard() {
             .catch(console.error);
         }
       }).catch(console.error);
+    });
+  }, []);
 
+  // Load summary statistics, hook to events list for real-time WebSocket refetching
+  useEffect(() => {
+    import("../api/client").then(({ demoAPI }) => {
       demoAPI.getDemoSummary()
         .then((r: any) => {
           const data = r.data || {};
           setStatsData({
-            active_patients: data.total_patients || 487,
-            active_donors: data.total_donors || 4218,
-            guardian_circles: data.total_patients || 487,
-            at_risk_donors: data.at_risk_bridge_donors || 0,
-            open_requests: data.urgent_patients || 0,
-            transfusions_this_month: 892,
+            active_patients: data.total_patients ?? 487,
+            active_donors: data.total_donors ?? 4218,
+            guardian_circles: data.total_patients ?? 487,
+            at_risk_donors: data.at_risk_bridge_donors ?? 0,
+            open_requests: data.urgent_patients ?? 0,
+            transfusions_this_month: data.transfusions_this_month ?? 892,
           });
         })
         .catch(() => {
@@ -195,7 +200,7 @@ export default function Dashboard() {
           });
         });
     });
-  }, []);
+  }, [events]);
 
   const statCards = [
     { label: "Active Patients", value: statsData.active_patients, icon: Heart, color: "#E8554E", bg: "rgba(232,85,78,0.12)", delay: 0 },

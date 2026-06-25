@@ -35,6 +35,8 @@ class Language(str, Enum):
     BN = "bn"
     EN = "en"
     MR = "mr"
+    KN = "kn"
+    GU = "gu"
 
 
 # ─── Antigen Profile ──────────────────────────────────────────────────────────

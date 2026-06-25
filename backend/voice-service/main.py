@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="RakSetu Voice Service", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="VAL Blood Voice Service", version="1.0.0", lifespan=lifespan)
 
 
 @app.post("/call/initiate")

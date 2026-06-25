@@ -63,7 +63,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="RakSetu Prediction Service", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="VAL Blood Prediction Service", version="2.0.0", lifespan=lifespan)
 
 # ── Mount upgrade routers ──────────────────────────────────────────────────────
 app.include_router(conversion_router)   # GET /conversion/candidates, POST /conversion/assign
@@ -272,21 +272,32 @@ async def get_urgent_patients(db: AsyncSession = Depends(get_db)):
 async def get_demo_summary(db: AsyncSession = Depends(get_db)):
     """Top-line numbers for the dashboard, calculated live."""
     p_res  = await db.execute(select(func.count()).select_from(Patient))
+    p_val  = p_res.scalar() or 0
     d_res  = await db.execute(select(func.count()).select_from(Donor))
+    d_val  = d_res.scalar() or 0
     tr_res = await db.execute(
         select(func.count()).select_from(TransfusionRequest)
         .where(TransfusionRequest.status == "open")
     )
+    tr_val = tr_res.scalar() or 0
     gc_res = await db.execute(
         select(func.count()).select_from(GuardianCircle)
         .where(GuardianCircle.status == "at_risk")
     )
+    gc_val = gc_res.scalar() or 0
+    thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+    te_res = await db.execute(
+        select(func.count()).select_from(TransfusionEvent)
+        .where(TransfusionEvent.transfused_at >= thirty_days_ago)
+    )
+    te_val = te_res.scalar() or 0
     return {
-        "total_patients":        p_res.scalar()  or 0,
-        "total_donors":          d_res.scalar()  or 0,
-        "total_bridge_donors":   d_res.scalar()  or 0,
-        "at_risk_bridge_donors": gc_res.scalar() or 0,
-        "urgent_patients":       tr_res.scalar() or 0,
+        "total_patients":        p_val,
+        "total_donors":          d_val,
+        "total_bridge_donors":   d_val,
+        "at_risk_bridge_donors": gc_val,
+        "urgent_patients":       tr_val,
+        "transfusions_this_month": te_val,
         "last_updated":          datetime.utcnow().isoformat(),
     }
 
@@ -421,7 +432,7 @@ async def run_drift_check_now(db: AsyncSession = Depends(get_db)):
         if result.get("should_retrain"):
             try:
                 from celery import Celery
-                celery_app = Celery("raksetu", broker=os.getenv("REDIS_URL", "redis://redis:6379/1"))
+                celery_app = Celery("valblood", broker=os.getenv("REDIS_URL", "redis://redis:6379/1"))
                 celery_app.send_task("celery_tasks.retrain_churn_model_task", kwargs={"trigger": "drift"})
                 result["retrain_queued"] = True
                 logger.info("Drift detected — retraining queued via Celery")

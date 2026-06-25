@@ -1,7 +1,7 @@
 """
-Amazon Bedrock client for RakSetu story engine.
+Amazon Bedrock client for VAL Blood story engine.
 Replaces Gemini. Uses Nova Lite for multilingual story generation,
-Nova Micro for simple/fallback text (cheapest at $0.035/M tokens).
+Multilingual story generation.
 """
 import os
 import json
@@ -143,7 +143,7 @@ async def generate_intervention_message(
     }
     lang_name = LANG_NAMES.get(language, "Hindi")
 
-    prompt = f"""You are RakSetu, a compassionate blood donation system in India.
+    prompt = f"""You are VAL Blood, a compassionate blood donation system in India.
 Write a short WhatsApp message in {lang_name} to re-engage an inactive blood donor.
 
 Donor's inactivity reason: {trigger_reason}

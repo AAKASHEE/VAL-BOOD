@@ -1,14 +1,14 @@
-# 🩸 RakSetu — Lifeline Bridge
+# 🩸 VAL Blood — Lifeline Bridge
 ### Autonomous AI Blood Donation Command Center 
 
-RakSetu is a next-generation blood donation coordination platform. Built on an event-driven microservice architecture, it utilizes autonomous **LangGraph AI Agents** powered by **Amazon Bedrock**, alongside advanced Machine Learning pipelines, to ensure critical patients receive the blood they need instantly.
+VAL Blood is a next-generation blood donation coordination platform. Built on an event-driven microservice architecture, it utilizes autonomous **LangGraph AI Agents** powered by **Amazon Bedrock**, alongside advanced Machine Learning pipelines, to ensure critical patients receive the blood they need instantly.
 
 ---
 
 ## 🌟 Key Capabilities
 
 ### 🧠 Autonomous Multi-Agent Orchestration
-Instead of a standard chatbot, RakSetu acts as an autonomous command center. A **Bedrock Nova Supervisor AI** interprets complex natural language requests and delegates tasks to three specialized agents:
+Instead of a standard chatbot, VAL Blood acts as an autonomous command center. A **Bedrock Nova Supervisor AI** interprets complex natural language requests and delegates tasks to three specialized agents:
 - **Matching Agent**: Scans the hospital database to find, score, and rank compatible blood donors for urgent transfusion requests.
 - **Prediction Agent**: Evaluates ML churn scores, conversion probability, and analyzes donor conversation history.
 - **Outreach Agent**: Generates deeply personalized, multilingual impact stories and manages communication dispatch.
@@ -27,7 +27,7 @@ Using Celery background workers, the notification service guarantees message del
 4. **Self-Improving**: A failure-learning lambda monitors dropped messages and updates the database to prevent repeating the same failed communication channel.
 
 ### 🔒 Federated Learning (Privacy First)
-RakSetu incorporates Flower (`flwr`) federated learning to build robust models across multiple simulated hospital nodes. Only model gradients are shared with the central aggregator, ensuring raw patient health data never leaves the hospital's local server.
+VAL Blood incorporates Flower (`flwr`) federated learning to build robust models across multiple simulated hospital nodes. Only model gradients are shared with the central aggregator, ensuring raw patient health data never leaves the hospital's local server.
 
 ---
 
@@ -64,8 +64,8 @@ You can run the entire multi-service architecture locally using Docker Compose.
 
 ```bash
 # 1. Clone and enter the repository
-git clone https://github.com/nikhiljainnnn/RakSetu.git
-cd RakSetu
+git clone https://github.com/nikhiljainnnn/VAL-Blood.git
+cd VAL-Blood
 
 # 2. Configure Environment
 cp .env.example .env
@@ -95,7 +95,7 @@ npm install && npm run dev
 
 ## ☁️ AWS Deployment (Production)
 
-To run the live RakSetu platform on AWS EC2:
+To run the live VAL Blood platform on AWS EC2:
 
 1. **AWS Bedrock Setup:** Ensure your IAM user has access to `amazon.nova-micro-v1:0` and `amazon.nova-lite-v1:0` in the `us-east-1` region.
 2. **Configure Production Env:** 

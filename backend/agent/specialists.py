@@ -149,11 +149,68 @@ async def match_donors(patient_id: str, blood_group: str = "",
     if DEMO_MODE:
         return _demo_or_error("match_donors", {"patient_id": patient_id, "urgency": urgency})
     try:
+        # 1. Fetch matching donors on the fly
         data = await _post(
-            f"{_SVC['matching']}/guardian-circle/build/{patient_id}",
-            {"urgency": urgency, "top_n": top_n},
+            f"{_SVC['matching']}/match/search/{patient_id}",
+            {"top_n": top_n, "urgency": urgency}
         )
-        return json.dumps(data)
+
+        donors_list = data.get("donors", [])
+        total_matched = data.get("total_matched", len(donors_list))
+
+        csv_filename = None
+        # Export to CSV if searching for a large number of donors (preventing LLM context token overflow)
+        if top_n > 50 and len(donors_list) > 10:
+            import csv
+            import os
+            # Ensure downloads directory exists
+            os.makedirs("/app/downloads", exist_ok=True)
+            os.makedirs("backend/downloads", exist_ok=True)
+
+            csv_filename = f"matching_results_{patient_id[:8]}_{int(datetime.utcnow().timestamp())}.csv"
+            file_path = os.path.join("/app/downloads", csv_filename)
+            try:
+                with open(file_path, "w", newline="", encoding="utf-8") as f:
+                    writer = csv.writer(f)
+                    writer.writerow(["Rank", "Donor ID", "Name", "Phone", "Language", "Compatibility Score", "Churn Risk", "Status"])
+                    for d in donors_list:
+                        writer.writerow([
+                            d.get("rank"),
+                            d.get("donor_id"),
+                            d.get("name"),
+                            d.get("phone"),
+                            d.get("language"),
+                            f"{d.get('compat_score', 0.0)*100:.1f}%",
+                            f"{d.get('churn_risk', 0.0)*100:.1f}%",
+                            d.get("status")
+                        ])
+            except Exception:
+                file_path = os.path.join("backend/downloads", csv_filename)
+                with open(file_path, "w", newline="", encoding="utf-8") as f:
+                    writer = csv.writer(f)
+                    writer.writerow(["Rank", "Donor ID", "Name", "Phone", "Language", "Compatibility Score", "Churn Risk", "Status"])
+                    for d in donors_list:
+                        writer.writerow([
+                            d.get("rank"),
+                            d.get("donor_id"),
+                            d.get("name"),
+                            d.get("phone"),
+                            d.get("language"),
+                            f"{d.get('compat_score', 0.0)*100:.1f}%",
+                            f"{d.get('churn_risk', 0.0)*100:.1f}%",
+                            d.get("status")
+                        ])
+
+        response_data = {
+            "status": "success",
+            "donors": donors_list[:10] if csv_filename else donors_list,
+            "total_matched": total_matched
+        }
+        if csv_filename:
+            response_data["csv_url"] = f"http://localhost:8000/api/v1/agent/download/{csv_filename}"
+
+        return json.dumps(response_data)
+
     except Exception as e:
         logger.error(f"match_donors failed: {e}")
         return _demo_or_error("match_donors", {"patient_id": patient_id, "error": str(e)})
@@ -176,6 +233,45 @@ async def search_donor_by_id(donor_id: str) -> str:
 
 
 @tool
+async def search_donor_by_name(name: str) -> str:
+    """
+    Search the database for a donor by their name to retrieve their donor_id, name, phone, and blood group.
+    Use this when you only have a donor's name (like Priya Sharma) and need to retrieve their donor_id/phone for other tools.
+    """
+    if DEMO_MODE:
+        return _demo_or_error("search_donor_by_id", {"name": name})
+    from shared.db import db_session
+    from sqlalchemy import select
+    from shared.models import Donor, Person, AntigenProfile
+    try:
+        async with db_session() as session:
+            result = await session.execute(
+                select(Donor, Person, AntigenProfile)
+                .join(Person, Donor.person_id == Person.id)
+                .join(AntigenProfile, AntigenProfile.person_id == Person.id)
+                .where(Person.name.ilike(f"%{name}%"))
+                .limit(5)
+            )
+            rows = result.all()
+            donors = []
+            for d, p, ap in rows:
+                bg = f"{ap.abo} {'Positive' if ap.rh_d else 'Negative'}"
+                donors.append({
+                    "donor_id": str(d.id),
+                    "name": p.name,
+                    "phone": p.phone,
+                    "blood_group": bg,
+                    "city": p.city
+                })
+            if not donors:
+                return json.dumps({"error": f"No donors found with name matching '{name}'"})
+            return json.dumps(donors)
+    except Exception as e:
+        logger.error(f"search_donor_by_name failed: {e}")
+        return json.dumps({"error": str(e)})
+
+
+@tool
 async def get_urgency_summary() -> str:
     """
     Get current transfusion urgency breakdown:
@@ -190,6 +286,40 @@ async def get_urgency_summary() -> str:
     except Exception as e:
         logger.error(f"get_urgency_summary failed: {e}")
         return _demo_or_error("get_urgency_summary")
+
+
+@tool
+async def get_system_stats() -> str:
+    """
+    Get current database statistics: total patients, total verified donors, open transfusion requests, and built guardian circles.
+    Use this when the user asks for the count or number of donors, patients, guardian circles, or general system statistics.
+    """
+    if DEMO_MODE:
+        return json.dumps({
+            "total_patients": 487,
+            "total_donors": 4218,
+            "open_requests": 12,
+            "guardian_circles": 487,
+            "demo": True
+        })
+    from shared.db import db_session
+    from sqlalchemy import select, func
+    from shared.models import Patient, Donor, TransfusionRequest, GuardianCircle
+    try:
+        async with db_session() as session:
+            p_count = (await session.execute(select(func.count()).select_from(Patient))).scalar() or 0
+            d_count = (await session.execute(select(func.count()).select_from(Donor))).scalar() or 0
+            tr_count = (await session.execute(select(func.count()).select_from(TransfusionRequest).where(TransfusionRequest.status == "open"))).scalar() or 0
+            gc_count = (await session.execute(select(func.count()).select_from(GuardianCircle))).scalar() or 0
+            return json.dumps({
+                "total_patients": p_count,
+                "total_donors": d_count,
+                "open_requests": tr_count,
+                "guardian_circles": gc_count
+            })
+    except Exception as e:
+        logger.error(f"get_system_stats failed: {e}")
+        return json.dumps({"error": str(e)})
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -353,10 +483,11 @@ def _make_llm(model_id: str):
 # ── Build specialists ──────────────────────────────────────────────────────────
 _MATCHING_SYSTEM = """You are the Matching Specialist for RakSetu Blood Warriors.
 Your job: find the best compatible blood donors for patients.
-You have exactly 3 tools: match_donors, search_donor_by_id, get_urgency_summary.
+You have tools to match donors, retrieve details by ID, or search by name.
 Use match_donors for patient-specific matching.
 Use get_urgency_summary for alert/urgency queries.
 Use search_donor_by_id when a donor_id is already known.
+Use search_donor_by_name when you only have a name and need to find their ID.
 Return a clear, concise summary of your findings."""
 
 _PREDICTION_SYSTEM = """You are the Prediction Specialist for RakSetu Blood Warriors.
@@ -368,8 +499,9 @@ Return scores with actionable recommendations."""
 
 _OUTREACH_SYSTEM = """You are the Outreach Specialist for RakSetu Blood Warriors.
 Your job: send personalised messages and generate donor impact stories.
-You have exactly 3 tools: send_outreach, generate_story, log_failure.
+You have tools to send outreach, generate stories, log failure, and search donors by name.
 Always check that churn risk is below 0.7 before sending outreach (prediction agent does this).
+Use search_donor_by_name to retrieve the donor_id and phone number first if you only have the donor's name.
 Use generate_story after a confirmed donation to reinforce the donor's motivation.
 Use log_failure after any non-response to feed the self-improving learning system.
 Match the donor's language: hi=Hindi, te=Telugu, ta=Tamil, en=English."""
@@ -381,7 +513,7 @@ def build_matching_agent():
         return None   # graph.py handles None agents in demo mode
     return create_react_agent(
         llm,
-        tools=[match_donors, search_donor_by_id, get_urgency_summary],
+        tools=[match_donors, search_donor_by_id, search_donor_by_name, get_urgency_summary, get_system_stats],
         state_modifier=_MATCHING_SYSTEM,
     )
 
@@ -403,6 +535,6 @@ def build_outreach_agent():
         return None
     return create_react_agent(
         llm,
-        tools=[send_outreach, generate_story, log_failure],
+        tools=[send_outreach, generate_story, log_failure, search_donor_by_name],
         state_modifier=_OUTREACH_SYSTEM,
     )

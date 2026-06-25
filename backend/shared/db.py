@@ -13,7 +13,7 @@ from shared.models import Base
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "sqlite+aiosqlite:///./raksetu.db"
+    "sqlite+aiosqlite:///./valblood.db"
 )
 
 # SQLite doesn't support pool_size/max_overflow

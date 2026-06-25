@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 s3 = boto3.client('s3', region_name=os.getenv("AWS_REGION", "us-east-1"))
-BUCKET_NAME = "raksetu-frontend-ll2qqr"
+BUCKET_NAME = "VAL Blood-frontend-ll2qqr"
 
 def upload_folder_to_s3(local_dir, bucket_name):
     for root, dirs, files in os.walk(local_dir):

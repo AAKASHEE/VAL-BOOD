@@ -1,9 +1,9 @@
 """
-RakSetu -- Amazon Lex Bot Setup
+VAL Blood -- Amazon Lex Bot Setup
 =================================
 Creates a multilingual donor IVR bot with 4 core intents.
 
-Bot: RakSetuDonorBot
+Bot: VALBloodDonorBot
 Locales: hi_IN (Hindi), en_IN (English)
 
 Intents:
@@ -24,8 +24,8 @@ import time
 import boto3
 
 
-BOT_NAME    = "RakSetuDonorBot"
-BOT_ALIAS   = "RakSetuLive"
+BOT_NAME    = "VALBloodDonorBot"
+BOT_ALIAS   = "VALBloodLive"
 REGION      = os.getenv("AWS_REGION", "us-east-1")
 
 
@@ -115,7 +115,7 @@ INTENTS = {
 
 def get_or_create_lex_role(iam) -> str:
     """IAM role for Lex to call Lambda."""
-    role_name = "raksetu-lex-role"
+    role_name = "VAL Blood-lex-role"
     trust = {
         "Version": "2012-10-17",
         "Statement": [{"Effect": "Allow",
@@ -142,7 +142,7 @@ def get_or_create_lex_role(iam) -> str:
 
 
 def create_bot(lex, role_arn: str) -> str:
-    """Create the RakSetu donor IVR bot."""
+    """Create the VAL Blood donor IVR bot."""
     try:
         bots = lex.list_bots(filters=[{"name": "BotName", "values": [BOT_NAME],
                                         "operator": "EQ"}])
@@ -156,7 +156,7 @@ def create_bot(lex, role_arn: str) -> str:
 
     resp = lex.create_bot(
         botName=BOT_NAME,
-        description="RakSetu donor IVR bot — confirms/defers blood donations in Hindi and English",
+        description="VAL Blood donor IVR bot — confirms/defers blood donations in Hindi and English",
         roleArn=role_arn,
         dataPrivacy={"childDirected": False},
         idleSessionTTLInSeconds=300,
@@ -289,7 +289,7 @@ def main():
     lex = boto3.client("lexv2-models", region_name=args.region)
     iam = boto3.client("iam",          region_name=args.region)
 
-    print(f"\nRakSetu -- Amazon Lex Bot Setup")
+    print(f"\VAL Blood -- Amazon Lex Bot Setup")
     print("=" * 45)
     print(f"Bot: {BOT_NAME}  |  Locales: hi_IN, en_IN\n")
 

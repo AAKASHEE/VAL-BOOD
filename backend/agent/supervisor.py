@@ -60,7 +60,8 @@ Nothing else. No explanation. No JSON. Just the routing decision."""
 # ── Demo routing logic (no Bedrock call needed) ────────────────────────────────
 _ROUTING_KEYWORDS = {
     "matching_agent":   ["donor", "match", "patient", "blood", "urgent", "alert",
-                         "compatible", "circle", "guardian", "list", "top", "find"],
+                         "compatible", "circle", "guardian", "list", "top", "find",
+                         "stats", "count", "number", "statistics"],
     "prediction_agent": ["churn", "risk", "score", "convert", "conversion",
                          "history", "context", "predict", "probability"],
     "outreach_agent":   ["send", "message", "outreach", "story", "notify",
@@ -263,6 +264,12 @@ def compile_final_response(state: AgentState) -> str:
                         f"compat, churn {d.get('churn_risk', 0)*100:.0f}%{risk_flag}"
                     )
                 parts.append("\n".join(lines))
+
+            # Add download link if CSV was exported
+            csv_url = data.get("csv_url")
+            if csv_url:
+                parts.append(f"📥 **Full matched list of {data.get('total_matched', 0)} donors exported to CSV:** [Download Results]({csv_url})")
+
             urgency = data.get("critical_past_due")
             if urgency:
                 parts.append(
@@ -299,10 +306,10 @@ def compile_final_response(state: AgentState) -> str:
         parts.append(f"\n⚠ Errors: {'; '.join(errors)}")
 
     if not parts:
-        # If no structured data was returned, let's at least show the conversational messages from the agents!
-        fallback_msgs = [f"[{r.get('agent')}] {r.get('message')}" for r in results if r.get("message")]
+        # If no structured data was returned, show only the clean conversational messages from the agents
+        fallback_msgs = [r.get("message") for r in results if r.get("message")]
         if fallback_msgs:
-            return "No structured data. Agent replies:\n" + "\n".join(fallback_msgs)
+            return "\n".join(fallback_msgs)
         return "Task complete. No structured results returned."
 
     return "\n\n".join(parts)

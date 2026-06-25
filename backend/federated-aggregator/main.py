@@ -46,7 +46,7 @@ async def lifespan(app: FastAPI):
     logger.info("Federated aggregator shutting down")
 
 
-app = FastAPI(title="RakSetu Federated Aggregator", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="VAL Blood Federated Aggregator", version="1.0.0", lifespan=lifespan)
 
 
 # ─── REST API ─────────────────────────────────────────────────────────────────
@@ -121,7 +121,7 @@ def _run_flower():
         from flwr.common import Parameters, FitRes, EvaluateRes, Scalar
         from flwr.server.client_proxy import ClientProxy
 
-        class RakSetuFedAvgStrategy(FedAvg):
+        class VALBloodFedAvgStrategy(FedAvg):
             """
             Custom FedAvg with:
             1. Gradient clipping (bound C=1.0)
@@ -239,7 +239,7 @@ def _run_flower():
                 with open(path, "w") as f:
                     json.dump({"rounds": history}, f, indent=2)
 
-        strategy = RakSetuFedAvgStrategy(
+        strategy = VALBloodFedAvgStrategy(
             min_fit_clients=MIN_CLIENTS,
             min_evaluate_clients=MIN_CLIENTS,
             min_available_clients=MIN_CLIENTS,
